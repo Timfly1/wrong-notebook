@@ -217,6 +217,12 @@ export interface UserProfile {
     adminOwnNotebookEnabled?: boolean;
     questionDuplicateThreshold?: number;
     masteryThreshold?: number;
+    /** 每日可用学习时长（分钟） */
+    dailyStudyMinutes?: number;
+    /** 每题预估耗时（分钟） */
+    studyMinutesPerQuestion?: number;
+    /** 考试日期 yyyy-MM-dd，可为空 */
+    studyExamDate?: string | null;
 }
 
 export interface UpdateUserProfileRequest {
@@ -224,6 +230,9 @@ export interface UpdateUserProfileRequest {
     fixedGradeSemester?: string | null;
     questionDuplicateThreshold?: number;
     masteryThreshold?: number;
+    dailyStudyMinutes?: number;
+    studyMinutesPerQuestion?: number;
+    studyExamDate?: string | null;
     mobileNavFourth?: 'exams' | 'review';
     adminOwnNotebookEnabled?: boolean;
     name?: string;

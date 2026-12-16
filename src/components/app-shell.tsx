@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Share2, Shield } from "lucide-react";
+import { CalendarCheck, Share2, Shield } from "lucide-react";
 import { AdminAccountSwitcher } from "@/components/admin/admin-account-switcher";
 import { AdminViewAsBanner } from "@/components/admin/admin-view-as-banner";
 import { EulaUpgradeDialog } from "@/components/eula/eula-upgrade-dialog";
@@ -143,6 +143,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 <span className="truncate">{userName}</span>
                             </span>
                         )}
+                        <Link href="/plan" title={t.plan.title} aria-label={t.plan.title}>
+                            <Button variant="ghost" size="icon" className="rounded-full text-foreground">
+                                <CalendarCheck className="h-5 w-5" />
+                            </Button>
+                        </Link>
                         {isAdmin && (
                             <Link href="/admin" title={t.nav.admin}>
                                 <Button variant="ghost" size="icon" className="rounded-full text-foreground">

@@ -38,6 +38,11 @@ model User {
   aiDataConsentAt DateTime? // 同意将题目等数据发送给第三方 AI 服务商的时间；为空表示尚未同意，AI 功能不可用
   errorItemSeq Int @default(999) // 已分配的最大错题流水号，新错题取 +1（第一题为 1000）；删除错题不回收
 
+  // 每日学习计划偏好
+  dailyStudyMinutes Int @default(30) // 每日可用学习时长（分钟）
+  studyMinutesPerQuestion Int @default(3) // 每题预估耗时（分钟）
+  studyExamDate String? // 考试日期（yyyy-MM-dd，应用时区），为空表示未设置
+
   errorItems ErrorItem[]
   subjects   Subject[]
   practiceRecords PracticeRecord[]
@@ -54,6 +59,7 @@ model User {
   examAnswerSheets ExamAnswerSheet[]
   notebookShares NotebookShare[] @relation("NotebookShareMember")
   invitedNotebookShares NotebookShare[] @relation("NotebookShareInviter")
+  studyPlans StudyPlan[]
 }
 
 /// 全站共享的真题库：共享题库包或本地题库文件的结构化副本，独立于错题本，所有账号共用
@@ -297,6 +303,7 @@ model ErrorItem {
   practiceQuestions PracticeQuestion[]
   examQuestions   ExamQuestion[]
   importTasks     ImportTask[]
+  studyPlanItems  StudyPlanItem[]
   
   // 列表、统计都按用户取错题并按时间排序；SQLite 不会自动给外键建索引
   @@index([userId, createdAt])
@@ -692,4 +699,38 @@ model MediaRefIndex {
   @@index([mediaRef])
   @@index([userId, mediaRef])
   @@index([entity, entityId])
+}
+
+/// 每日学习计划：每个用户每天最多一份计划，date 为应用时区的日历日 yyyy-MM-dd
+model StudyPlan {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date         String   // yyyy-MM-dd（应用时区）
+  generatedAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+  items        StudyPlanItem[]
+
+  @@unique([userId, date])
+  @@index([date])
+}
+
+/// 学习计划项：记录题目、入选原因、预估耗时与完成状态；未完成项次日自动顺延
+model StudyPlanItem {
+  id               String    @id @default(cuid())
+  planId           String
+  plan             StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  questionId       String
+  errorItem        ErrorItem @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reason           String    // due 到期复习 | weak 薄弱知识点 | mistake 反复做错 | low_mastery 掌握度低
+  estimatedMinutes Int       @default(3)
+  done             Boolean   @default(false)
+  doneAt           DateTime?
+  sortOrder        Int       @default(0)
+  carriedOver      Boolean   @default(false) // 是否由前一日未完成项顺延而来
+  createdAt        DateTime  @default(now())
+
+  @@unique([planId, questionId])
+  @@index([planId, sortOrder])
+  @@index([questionId])
 }

@@ -79,6 +79,8 @@ async function importBackup(body: object, query = '') {
 
 /** 清空当前用户的学习数据（保留账户），模拟换机后导入 */
 async function clearUserData() {
+    await database.studyPlanItem.deleteMany();
+    await database.studyPlan.deleteMany({ where: { userId: 'user-1' } });
     await database.examPaper.deleteMany({ where: { userId: 'user-1' } });
     await database.bankQuestion.deleteMany();
     await database.questionBank.deleteMany();
@@ -115,6 +117,8 @@ beforeEach(async () => {
     mocks.scheduleMasteryEvaluation.mockClear();
     mocks.session = { user: { id: 'user-1', email: 'backup-test@example.com', role: 'user' }, expires: '2099-01-01' };
     // 清理所有可能残留的数据（包括系统标签），确保每个测试从干净状态开始
+    await database.studyPlanItem.deleteMany();
+    await database.studyPlan.deleteMany();
     await database.reviewSchedule.deleteMany();
     await database.practiceRecord.deleteMany();
     await database.practiceQuestion.deleteMany();
@@ -277,9 +281,9 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         spy.mockRestore();
     });
 
-    it('导出文件使用第 33 版格式，包含 tagSet、小问、练习生成题、试卷配图、单题出题方式、题库来源、自定义题型、空共享关系与空的 extensions', async () => {
+    it('导出文件使用第 34 版格式，包含 tagSet、小问、练习生成题、试卷配图、单题出题方式、题库来源、自定义题型、空共享关系与空的 extensions', async () => {
         const backup = await exportBackup();
-        expect(backup.version).toBe(33);
+        expect(backup.version).toBe(34);
         expect(backup.notebookShares).toEqual([]);
         expect(backup.errorItems.find((item: { id: string }) => item.id === 'item-1')?.subQuestions)
             .toBe(JSON.stringify([
@@ -1042,6 +1046,51 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         });
     });
 
+    it('学习计划与计划偏好随备份往返保留，旧版备份缺省时不报错', async () => {
+        await database.user.update({
+            where: { id: 'user-1' },
+            data: { dailyStudyMinutes: 45, studyMinutesPerQuestion: 4, studyExamDate: '2027-06-20' },
+        });
+        const plan = await database.studyPlan.create({
+            data: {
+                userId: 'user-1',
+                date: '2026-12-16',
+                items: {
+                    create: [
+                        { questionId: 'item-1', reason: 'due', estimatedMinutes: 4, done: true, doneAt: new Date('2026-12-16T02:00:00Z'), sortOrder: 0, carriedOver: false },
+                        { questionId: 'item-2', reason: 'weak', estimatedMinutes: 3, done: false, sortOrder: 1, carriedOver: true },
+                    ],
+                },
+            },
+        });
+        const backup = await exportBackup();
+        expect(backup.user).toMatchObject({ dailyStudyMinutes: 45, studyMinutesPerQuestion: 4, studyExamDate: '2027-06-20' });
+        expect(backup.studyPlans).toHaveLength(1);
+        expect(backup.studyPlans[0]).toMatchObject({ date: '2026-12-16' });
+        expect(backup.studyPlans[0].items).toHaveLength(2);
+
+        await database.user.update({ where: { id: 'user-1' }, data: { dailyStudyMinutes: 30, studyMinutesPerQuestion: 3, studyExamDate: null } });
+        await clearUserData();
+        const { stats } = await importBackup(backup);
+        expect(stats.studyPlansCreated).toBe(1);
+        expect(stats.studyPlanItemsCreated).toBe(2);
+        expect(await database.user.findUniqueOrThrow({ where: { id: 'user-1' } })).toMatchObject({
+            dailyStudyMinutes: 45, studyMinutesPerQuestion: 4, studyExamDate: '2027-06-20',
+        });
+        const restored = await database.studyPlan.findFirstOrThrow({ where: { userId: 'user-1', date: '2026-12-16' }, include: { items: { orderBy: { sortOrder: 'asc' }, include: { errorItem: true } } } });
+        expect(restored.id).not.toBe(plan.id);
+        expect(restored.items.map((item) => ({ reason: item.reason, done: item.done, carriedOver: item.carriedOver, shortId: item.errorItem.shortId }))).toEqual([
+            { reason: 'due', done: true, carriedOver: false, shortId: 'AbC234' },
+            { reason: 'weak', done: false, carriedOver: true, shortId: 'XyZ789' },
+        ]);
+
+        // 旧版备份没有 studyPlans 字段时仍可导入
+        const legacy = { version: 33, user: { email: mocks.session.user.email }, errorItems: [] };
+        const legacyStats = await importBackup(legacy);
+        expect(legacyStats.stats.studyPlansCreated).toBe(0);
+        expect(legacyStats.stats.preferencesRestored).toBe(false);
+    });
+
     it('还原管理员本人的错题导航设置，旧备份跳过该字段，普通账号无法还原该设置', async () => {
         const where = { id: 'user-1' };
         const admin = await database.user.update({ where, data: { role: 'admin' } });
@@ -1204,7 +1253,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(response.status).toBe(200);
         const compressed = Buffer.from(await response.arrayBuffer());
         expect([compressed[0], compressed[1]]).toEqual([0x1f, 0x8b]);
-        expect(JSON.parse(gunzipSync(compressed).toString('utf8')).version).toBe(33);
+        expect(JSON.parse(gunzipSync(compressed).toString('utf8')).version).toBe(34);
 
         await clearUserData();
         const imported = await IMPORT(new Request('http://localhost/api/import', {

@@ -14,6 +14,7 @@ import { importPaperGroups, importErrorItems } from "./error-items";
 import { importReviewSchedules, importExamPapers } from "./exams";
 import { importPracticeRecords, syncMasteryThreshold } from "./practice";
 import { importPracticeQuestions } from "./practice-questions";
+import { importStudyPlans } from "./study-plan";
 import { importRegisteredExtensions } from "./misc";
 
 export { createImportContext } from "./types";
@@ -43,6 +44,8 @@ export async function importBackupData(options: ImportWriterOptions): Promise<Im
     // 5-6. 复习计划与试卷
     await importReviewSchedules(ctx);
     await importExamPapers(ctx);
+    // 7.5 每日学习计划（依赖错题 ID 映射）
+    await importStudyPlans(ctx);
     // 7、9. 练习记录与掌握阈值同步
     await importPracticeRecords(ctx);
     await syncMasteryThreshold(ctx);

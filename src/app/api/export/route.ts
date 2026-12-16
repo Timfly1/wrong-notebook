@@ -84,6 +84,8 @@ async function* streamBackupData(source: BackupStreamSource): AsyncGenerator<str
         examPapers: 0,
         paperGroups: source.paperGroups.length,
         customQuestionTypes: source.customQuestionTypes.length,
+        studyPlans: 0,
+        studyPlanItems: 0,
         questionBanks: 0,
     };
     const animations: AnimationNarrationSource[] = [];
@@ -228,6 +230,24 @@ async function* streamBackupData(source: BackupStreamSource): AsyncGenerator<str
     yield `,"paperGroups":${JSON.stringify(source.paperGroups)}`;
     yield `,"customQuestionTypes":${JSON.stringify(source.customQuestionTypes)}`;
 
+    yield `,"studyPlans":[`;
+    first = true;
+    for await (const batch of paginate((cursor) => prisma.studyPlan.findMany({
+        where: userFilter,
+        include: { items: { orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }] } },
+        orderBy: { id: 'asc' },
+        take: EXPORT_REVIEW_SCHEDULE_BATCH_SIZE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    }), EXPORT_REVIEW_SCHEDULE_BATCH_SIZE)) {
+        for (const plan of batch) {
+            yield `${first ? '' : ','}${JSON.stringify(plan)}`;
+            first = false;
+            counts.studyPlanItems += plan.items.length;
+        }
+        counts.studyPlans += batch.length;
+    }
+    yield `]`;
+
     yield `,"questionBanks":[`;
     if (exportAll) {
         first = true;
@@ -273,6 +293,8 @@ async function* streamBackupData(source: BackupStreamSource): AsyncGenerator<str
         ttsSpeechesCount: ttsSpeeches.length,
         questionBanksCount: counts.questionBanks,
         customQuestionTypesCount: counts.customQuestionTypes,
+        studyPlansCount: counts.studyPlans,
+        studyPlanItemsCount: counts.studyPlanItems,
     }, 'Data export completed');
     void recordEvent("data_exported", { scope: exportAll ? "all" : "user", rows: rowsBucket(counts.errorItems) });
 }
@@ -355,6 +377,9 @@ export const GET = withUser(async (req: Request, { user, session }: Authenticate
                 themePreference: user.themePreference,
                 mobileNavFourth: user.mobileNavFourth,
                 adminOwnNotebookEnabled: user.role === 'admin' && user.id === session.user.id ? user.adminOwnNotebookEnabled : undefined,
+                dailyStudyMinutes: user.dailyStudyMinutes,
+                studyMinutesPerQuestion: user.studyMinutesPerQuestion,
+                studyExamDate: user.studyExamDate,
             },
             subjects,
             notebookShares: notebookShares.map((share) => ({
