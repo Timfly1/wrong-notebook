@@ -174,3 +174,30 @@ export function formatScoreRate(ratePercent: number): string {
 
 /** 待审核/已通过/已驳回/已发放的状态中文文案（用于流水与兑换记录展示的缺省回退） */
 export const DEFAULT_REWARD_PLACEHOLDER_ICON = '🎁';
+
+/** 奖品图标上传：允许的图片 MIME 类型（不支持 SVG，避免脚本注入） */
+export const ALLOWED_REWARD_IMAGE_MIME_TYPES = [
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/gif',
+] as const;
+
+export const REWARD_IMAGE_UPLOAD_URL_PREFIX = '/api/uploads/flowers/';
+export const MAX_REWARD_IMAGE_BYTES = 5 * 1024 * 1024;
+export const REWARD_IMAGE_FILENAME_PATTERN = /^[a-f0-9]{32}\.(png|jpg|webp|gif)$/;
+
+export type RewardIconKind = 'empty' | 'image' | 'emoji';
+
+/**
+ * 区分奖品图标字段的展示方式：
+ * - 上传得到的站内路径（/api/uploads/flowers/...）、http(s) 地址与 data:image 按图片渲染；
+ * - 其余非空文本（历史数据中的 emoji/短文字）按文字渲染；
+ * - 空值回退默认图标。
+ */
+export function classifyRewardIcon(value: string | null | undefined): RewardIconKind {
+    const trimmed = value?.trim();
+    if (!trimmed) return 'empty';
+    if (/^(https?:|data:image\/|\/)/i.test(trimmed)) return 'image';
+    return 'emoji';
+}

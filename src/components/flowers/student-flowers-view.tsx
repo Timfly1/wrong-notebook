@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Award, Gift, History, Loader2, RefreshCw } from "lucide-react";
+import { RewardIcon } from "@/components/flowers/reward-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,15 +30,6 @@ function statusLabel(t: ReturnType<typeof useLanguage>["t"], status: FlowerRedem
         case "rejected": return t.flowers.student.statusRejected;
         case "delivered": return t.flowers.student.statusDelivered;
     }
-}
-
-function RewardIcon({ image }: { image: string | null }) {
-    if (image && /^(https?:|data:image\/|\/)/.test(image)) {
-        return (
-            <img src={image} alt="" className="h-11 w-11 rounded-lg object-cover" />
-        );
-    }
-    return <span className="text-3xl leading-none">{image || "🎁"}</span>;
 }
 
 export function StudentFlowersView() {
@@ -172,7 +164,7 @@ export function StudentFlowersView() {
                                 return (
                                     <div key={reward.id} className="flex flex-col gap-3 rounded-xl border p-4">
                                         <div className="flex items-start gap-3">
-                                            <RewardIcon image={reward.image} />
+                                            <RewardIcon image={reward.image} imgClassName="h-11 w-11" textClassName="text-3xl" />
                                             <div className="min-w-0 flex-1 space-y-1">
                                                 <p className="font-medium break-words">{reward.name}</p>
                                                 {reward.description && (

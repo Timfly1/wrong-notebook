@@ -96,9 +96,9 @@ async function request<T>(url: string, options: RequestOptions = {}): Promise<T>
         finalUrl += `?${searchParams.toString()}`;
     }
 
-    const defaultHeaders: HeadersInit = {
-        'Content-Type': 'application/json',
-    };
+    const defaultHeaders: HeadersInit = typeof FormData !== 'undefined' && rest.body instanceof FormData
+        ? {}
+        : { 'Content-Type': 'application/json' };
 
     // 创建 AbortController 用于超时控制
     const controller = new AbortController();
@@ -162,6 +162,8 @@ export const apiClient = {
     post: <TResponse, TBody = unknown>(url: string, body: TBody, options?: RequestOptions) => request<TResponse>(url, { ...options, method: 'POST', body: JSON.stringify(body) }),
     /** 原样发送请求体（文件或已编码字节），供 gzip 备份上传使用 */
     postRaw: <TResponse>(url: string, body: BodyInit, options?: RequestOptions) => request<TResponse>(url, { ...options, method: 'POST', body }),
+    /** 以 multipart/form-data 上传表单（浏览器自动设置 boundary） */
+    postForm: <TResponse>(url: string, body: FormData, options?: RequestOptions) => request<TResponse>(url, { ...options, method: 'POST', body }),
     put: <TResponse, TBody = unknown>(url: string, body: TBody, options?: RequestOptions) => request<TResponse>(url, { ...options, method: 'PUT', body: JSON.stringify(body) }),
     patch: <TResponse, TBody = unknown>(url: string, body: TBody, options?: RequestOptions) => request<TResponse>(url, { ...options, method: 'PATCH', body: JSON.stringify(body) }),
     delete: <T>(url: string, options?: RequestOptions) => request<T>(url, { ...options, method: 'DELETE' }),

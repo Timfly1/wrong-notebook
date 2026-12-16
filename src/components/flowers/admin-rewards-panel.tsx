@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Gift, Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Gift, Loader2, Pencil, Plus, RefreshCw, Trash2, Upload, X } from "lucide-react";
+import { RewardIcon } from "@/components/flowers/reward-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import { apiClient } from "@/lib/api-client";
 import { confirmDialog, toast } from "@/lib/feedback";
 import { frontendLogger } from "@/lib/frontend-logger";
 import { getFlowerErrorMessage } from "@/lib/flowers/client";
+import { ALLOWED_REWARD_IMAGE_MIME_TYPES, classifyRewardIcon, MAX_REWARD_IMAGE_BYTES } from "@/lib/flowers/shared";
 import type { FlowerRewardView } from "@/lib/flowers/shared";
 
 interface RewardFormState {
@@ -34,15 +36,6 @@ interface RewardFormState {
 
 const emptyForm: RewardFormState = { name: "", description: "", image: "🎁", cost: "10", stock: "1", isActive: true };
 
-function RewardIcon({ image }: { image: string | null }) {
-    if (image && /^(https?:|data:image\/|\/)/.test(image)) {
-        return (
-            <img src={image} alt="" className="h-10 w-10 rounded-lg object-cover" />
-        );
-    }
-    return <span className="text-2xl leading-none">{image || "🎁"}</span>;
-}
-
 export function AdminRewardsPanel() {
     const { t } = useLanguage();
     const [rewards, setRewards] = useState<FlowerRewardView[]>([]);
@@ -52,6 +45,8 @@ export function AdminRewardsPanel() {
     const [editing, setEditing] = useState<FlowerRewardView | null>(null);
     const [form, setForm] = useState<RewardFormState>(emptyForm);
     const [saving, setSaving] = useState(false);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -98,6 +93,30 @@ export function AdminRewardsPanel() {
         stock: Number(state.stock),
         isActive: state.isActive,
     });
+
+    const uploadImage = async (file: File | undefined) => {
+        if (!file || uploadingImage) return;
+        if (!(ALLOWED_REWARD_IMAGE_MIME_TYPES as readonly string[]).includes(file.type)) {
+            toast.error(t.flowers.admin.rewards.invalidImageType);
+            return;
+        }
+        if (file.size > MAX_REWARD_IMAGE_BYTES) {
+            toast.error(t.flowers.admin.rewards.imageTooLarge);
+            return;
+        }
+        const body = new FormData();
+        body.append("file", file);
+        setUploadingImage(true);
+        try {
+            const { url } = await apiClient.postForm<{ url: string }>("/api/admin/flowers/rewards/upload", body);
+            setForm((prev) => ({ ...prev, image: url }));
+            toast.success(t.flowers.admin.rewards.uploadSuccess);
+        } catch (error) {
+            toast.error(getFlowerErrorMessage(t.flowers.errors, error, t.flowers.admin.rewards.uploadFailed));
+        } finally {
+            setUploadingImage(false);
+        }
+    };
 
     const save = async () => {
         if (saving) return;
@@ -221,7 +240,7 @@ export function AdminRewardsPanel() {
                             <Gift className="h-5 w-5" />
                             {editing ? t.flowers.admin.rewards.edit : t.flowers.admin.rewards.add}
                         </DialogTitle>
-                        <DialogDescription>{t.flowers.admin.rewards.imagePlaceholder}</DialogDescription>
+                        <DialogDescription>{t.flowers.admin.rewards.imageHint}</DialogDescription>
                     </DialogHeader>
                     <div className="space-y-3">
                         <div className="space-y-1">
@@ -245,15 +264,54 @@ export function AdminRewardsPanel() {
                                 onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))}
                             />
                         </div>
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                             <Label htmlFor="reward-image">{t.flowers.admin.rewards.image}</Label>
-                            <Input
-                                id="reward-image"
-                                value={form.image}
-                                placeholder={t.flowers.admin.rewards.imagePlaceholder}
-                                maxLength={2000}
-                                onChange={(event) => setForm((prev) => ({ ...prev, image: event.target.value }))}
-                            />
+                            <div className="flex items-center gap-3">
+                                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/40">
+                                    <RewardIcon image={form.image || null} imgClassName="h-14 w-14" textClassName="text-3xl" />
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <input
+                                        ref={fileInputRef}
+                                        id="reward-image"
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/webp,image/gif"
+                                        className="hidden"
+                                        onChange={(event) => {
+                                            const file = event.target.files?.[0];
+                                            event.target.value = "";
+                                            void uploadImage(file);
+                                        }}
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={uploadingImage || saving}
+                                        onClick={() => fileInputRef.current?.click()}
+                                    >
+                                        {uploadingImage ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1 h-3.5 w-3.5" />}
+                                        {uploadingImage
+                                            ? t.flowers.admin.rewards.uploading
+                                            : classifyRewardIcon(form.image) === "image"
+                                                ? t.flowers.admin.rewards.replaceImage
+                                                : t.flowers.admin.rewards.uploadImage}
+                                    </Button>
+                                    {form.image && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            disabled={uploadingImage || saving}
+                                            onClick={() => setForm((prev) => ({ ...prev, image: "" }))}
+                                        >
+                                            <X className="mr-1 h-3.5 w-3.5" />
+                                            {t.flowers.admin.rewards.removeImage}
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{t.flowers.admin.rewards.imageHint}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1">
