@@ -5,15 +5,15 @@
 ## Data flow and the two credentials
 
 ```text
-Caller → Wrong Notebook /api/openclaw/batch-upload
+Caller → Yueran /api/openclaw/batch-upload
        → Openclaw agent /api/recognize
-       → Wrong Notebook saves the question or records a repeated import
+       → Yueran saves the question or records a repeated import
 ```
 
 | Setting | Direction and purpose |
 | --- | --- |
-| `OPENCLAW_INTEGRATION_API_KEY` | Used by callers to access Wrong Notebook, sent in the `x-api-key` header |
-| `OPENCLAW_API_KEY` | Used by Wrong Notebook to access the external agent, sent as a Bearer token |
+| `OPENCLAW_INTEGRATION_API_KEY` | Used by callers to access Yueran, sent in the `x-api-key` header |
+| `OPENCLAW_API_KEY` | Used by Yueran to access the external agent, sent as a Bearer token |
 
 They are used in opposite directions; do not mix them up.
 
@@ -77,7 +77,7 @@ With the current implementation the per-image timeout is at most 3 seconds; rais
 
 ## Agent recognition API
 
-Wrong Notebook sends this to `${OPENCLAW_API_URL}/api/recognize`:
+Yueran sends this to `${OPENCLAW_API_URL}/api/recognize`:
 
 ```json
 {

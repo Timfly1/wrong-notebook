@@ -33,11 +33,11 @@ export const viewport: Viewport = {
 // 浏览器标题由各页面通过 usePageTitle 设置，这里的 <title> 只作首屏默认值；
 // 不放进 metadata，避免 Next 流式输出的 metadata 覆盖页面设置的标题
 export const metadata: Metadata = {
-  description: "基于AI的智能错题管理系统，帮助学生高效整理、分析和复习错题",
+  description: "AI 驱动的智能错题本，帮助学生整理、分析、复习错题",
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: '小马错题本',
+    title: '玥冉错题本',
   },
   formatDetection: {
     telephone: false,
@@ -59,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" translate="no" suppressHydrationWarning>
       <head>
-        <title>小马错题本</title>
+        <title>玥冉错题本</title>
         {/* 禁止浏览器（Chrome/Edge）自动整页翻译，避免英语等外语题目被机器翻译成中文 */}
         <meta name="google" content="notranslate" />
         {/* 旧内核（HarmonyOS ArkWeb / Chromium < 119）缺少 Promise.withResolvers，图片导入依赖该 API */}
