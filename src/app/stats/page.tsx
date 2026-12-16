@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -10,9 +11,10 @@ import { ActivityHeatmap } from "@/components/stats/activity-heatmap";
 import { RepeatedMistakesCard } from "@/components/stats/repeated-mistakes-card";
 import { TagManagement } from "@/components/tags/tag-management";
 import { StatsFilterBar } from "@/components/stats/stats-filter-bar";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { TrendingUp, Activity, Tags } from "lucide-react";
+import { Activity, Award, Tags, TrendingUp } from "lucide-react";
 import { parseStatsRange } from "@/lib/stats/stats-range-core";
 
 const STATS_TABS = ["wrong", "practice", "tags"] as const;
@@ -101,6 +103,14 @@ export default function StatsPage() {
             <PageHeader
                 title={t.stats?.headerTitle || "Statistics Center"}
                 description={t.stats?.headerDesc || "View your learning progress, data analysis and knowledge points"}
+                actions={(
+                    <Button variant="outline" asChild>
+                        <Link href="/flowers">
+                            <Award className="h-4 w-4" />
+                            {t.flowers.entryFromStats}
+                        </Link>
+                    </Button>
+                )}
             />
             <Suspense fallback={null}>
                 <StatsTabs />

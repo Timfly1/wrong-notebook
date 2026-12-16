@@ -8,6 +8,7 @@ import { createLogger } from "@/lib/logger";
 import { scheduleMasteryEvaluation } from "@/lib/mastery";
 import { getWritableErrorItemIds } from "@/lib/notebook-access";
 import { MAX_SUB_RESULT_TEXT_LENGTH } from "@/lib/question/sub-results";
+import { awardPracticeRecord, reconcileExamPaperAward, revokePracticeRecordAward } from "@/lib/flowers/service";
 
 const logger = createLogger('api:practice:record:id');
 
@@ -40,7 +41,13 @@ export const PATCH = withUser<RouteContext>(async (req, ctx) => {
 
         const record = await prisma.practiceRecord.findUnique({
             where: { id },
-            select: { userId: true, errorItemId: true, result: true },
+            select: {
+                userId: true,
+                errorItemId: true,
+                result: true,
+                source: true,
+                examQuestion: { select: { paperId: true } },
+            },
         });
         if (!record || record.userId !== user.id) {
             return notFound("Practice record not found");
@@ -57,6 +64,21 @@ export const PATCH = withUser<RouteContext>(async (req, ctx) => {
                 ...(comment !== undefined ? { mistakeAnalysis: comment === null ? null : comment.trim() || null } : {}),
             },
         });
+        // 人工改判后同步小红花：考试作答按试卷得分率重算，其余记录做对发放、改错撤销
+        try {
+            const paperId = record.examQuestion?.paperId;
+            if (paperId) {
+                await reconcileExamPaperAward(paperId, user.id);
+            } else if (record.source !== 'exam' && result !== undefined) {
+                if (result === 'correct') {
+                    await awardPracticeRecord(id, user.id);
+                } else if (record.result === 'correct') {
+                    await revokePracticeRecordAward(id, user.id);
+                }
+            }
+        } catch (error) {
+            logger.warn({ error, recordId: id }, 'Failed to reconcile flower rewards for practice record');
+        }
         if (record.errorItemId) {
             // 只读或被移除成员改删自己的练习记录时不得覆写他人错题的掌握度
             const writableIds = await getWritableErrorItemIds(user.id, [record.errorItemId]);
@@ -81,12 +103,31 @@ async function handleDelete(
     const { user } = ctx;
     const { id } = await ctx.params;
 
-    const record = await prisma.practiceRecord.findUnique({ where: { id }, select: { userId: true, errorItemId: true } });
+    const record = await prisma.practiceRecord.findUnique({
+        where: { id },
+        select: {
+            userId: true,
+            errorItemId: true,
+            source: true,
+            examQuestion: { select: { paperId: true } },
+        },
+    });
     if (!record || record.userId !== user.id) {
         return notFound("Practice record not found");
     }
 
     await prisma.practiceRecord.delete({ where: { id } });
+    // 删除作答记录后同步小红花：考试作答按试卷得分率重算，其余记录撤销对应奖励
+    try {
+        const paperId = record.examQuestion?.paperId;
+        if (paperId) {
+            await reconcileExamPaperAward(paperId, user.id);
+        } else if (record.source !== 'exam') {
+            await revokePracticeRecordAward(id, user.id);
+        }
+    } catch (error) {
+        logger.warn({ error, recordId: id }, 'Failed to revoke flower rewards for practice record');
+    }
     if (record.errorItemId) {
         // 只读或被移除成员删除自己的练习记录时不得覆写他人错题的掌握度
         const writableIds = await getWritableErrorItemIds(user.id, [record.errorItemId]);

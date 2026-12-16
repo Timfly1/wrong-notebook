@@ -190,6 +190,11 @@ export interface NormalizedImportData {
     paperGroups: NonNullable<ImportData['paperGroups']>;
     customQuestionTypes: NonNullable<ImportData['customQuestionTypes']>;
     questionBanks: NonNullable<ImportData['questionBanks']>;
+    /** 小红花数据：旧版备份缺省为空 */
+    flowerTransactions: NonNullable<ImportData['flowerTransactions']>;
+    flowerRedemptions: NonNullable<ImportData['flowerRedemptions']>;
+    flowerRewards: NonNullable<ImportData['flowerRewards']>;
+    flowerConfig: NonNullable<ImportData['flowerConfig']> | null;
 }
 
 function normalizeErrorItem(item: ImportedBackupErrorItem): NormalizedErrorItem {
@@ -319,5 +324,9 @@ export function normalizeBackupForImport(body: ImportData, belongsToCurrentUser:
         paperGroups: body.paperGroups ?? [],
         customQuestionTypes: body.customQuestionTypes ?? [],
         questionBanks: body.questionBanks ?? [],
+        flowerTransactions: Array.isArray(body.flowerTransactions) ? body.flowerTransactions : [],
+        flowerRedemptions: Array.isArray(body.flowerRedemptions) ? body.flowerRedemptions : [],
+        flowerRewards: Array.isArray(body.flowerRewards) ? body.flowerRewards : [],
+        flowerConfig: body.flowerConfig && typeof body.flowerConfig === 'object' ? body.flowerConfig : null,
     };
 }

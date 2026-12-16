@@ -14,6 +14,7 @@ import { importPaperGroups, importErrorItems } from "./error-items";
 import { importReviewSchedules, importExamPapers } from "./exams";
 import { importPracticeRecords, syncMasteryThreshold } from "./practice";
 import { importPracticeQuestions } from "./practice-questions";
+import { importFlowerData } from "./flowers";
 import { importRegisteredExtensions } from "./misc";
 
 export { createImportContext } from "./types";
@@ -46,6 +47,8 @@ export async function importBackupData(options: ImportWriterOptions): Promise<Im
     // 7、9. 练习记录与掌握阈值同步
     await importPracticeRecords(ctx);
     await syncMasteryThreshold(ctx);
+    // 9. 小红花流水与兑换记录（整站导入时同时恢复奖品与规则）
+    await importFlowerData(ctx);
     // 10. 导入扩展数据；待校对任务与未完成批次不再参与导入
     await importRegisteredExtensions(ctx);
 

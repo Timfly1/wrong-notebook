@@ -54,6 +54,8 @@ model User {
   examAnswerSheets ExamAnswerSheet[]
   notebookShares NotebookShare[] @relation("NotebookShareMember")
   invitedNotebookShares NotebookShare[] @relation("NotebookShareInviter")
+  flowerTransactions FlowerTransaction[]
+  flowerRedemptions FlowerRedemption[]
 }
 
 /// 全站共享的真题库：共享题库包或本地题库文件的结构化副本，独立于错题本，所有账号共用
@@ -692,4 +694,93 @@ model MediaRefIndex {
   @@index([mediaRef])
   @@index([userId, mediaRef])
   @@index([entity, entityId])
+}
+
+/// 小红花规则（全站单行，id 固定为 default）：管理员在后台修改后立即生效
+model FlowerRule {
+  id                    String   @id @default("default")
+  reviewCorrectEnabled  Boolean  @default(true)  // 错题复习/重做做对奖励开关
+  reviewCorrectAmount   Int      @default(1)     // 错题复习/重做做对每题奖励朵数
+  variantCorrectEnabled Boolean  @default(true)  // 举一反三/变式题答对奖励开关
+  variantCorrectAmount  Int      @default(2)     // 举一反三/变式题答对每题奖励朵数
+  dailyCap              Int      @default(20)    // 每日自动获取上限，0 表示不限
+  updatedAt             DateTime @updatedAt
+}
+
+/// 试卷得分率奖励档位：得分率 ≥ minRate（百分比整数）时奖励 amount 朵，取符合条件中的最高档
+model FlowerExamTier {
+  id        String   @id @default(cuid())
+  minRate   Int      // 0~100
+  amount    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([minRate])
+}
+
+/// 连续打卡里程碑奖励：连续天数达到 days 时奖励 amount 朵，enabled 为 false 表示关闭
+model FlowerStreakTier {
+  id        String   @id @default(cuid())
+  days      Int
+  amount    Int
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([days])
+}
+
+/// 小红花流水：余额为流水汇总；dedupeKey 保证自动发放幂等（同题同天、同卷、同打卡里程碑只发一次）
+model FlowerTransaction {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta      Int      // 正数为获得，负数为扣除/撤销
+  type       String   // earn 自动获取 | spend 兑换扣除 | refund 兑换退回 | adjust 手动调整/撤销
+  reason     String
+  refType    String?  // practice_record | exam_paper | redemption | streak | manual 等
+  refId      String?
+  dedupeKey  String?  @unique
+  operatorId String?  // 手动调整/审核的管理员用户 ID
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([refType, refId])
+  @@index([userId, type, createdAt])
+}
+
+/// 小红花奖品
+model FlowerReward {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  image       String?  // emoji、短文本或图片地址（可选）
+  cost        Int      // 兑换所需小红花
+  stock       Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  redemptions FlowerRedemption[]
+
+  @@index([isActive])
+}
+
+/// 小红花兑换申请：pending 待审核 → approved 已通过待发放 → delivered 已发放；pending/approved → rejected 已驳回并退回
+model FlowerRedemption {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rewardId   String?
+  reward     FlowerReward? @relation(fields: [rewardId], references: [id], onDelete: SetNull)
+  rewardName String    // 奖品名称快照，奖品删除后仍可显示
+  cost       Int
+  status     String    @default("pending")
+  note       String?
+  handledBy  String?
+  handledAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
