@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Loader2, Users } from "lucide-react";
+import { Award, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,6 +68,14 @@ export default function AdminPage() {
             <PageHeader
                 title={t.admin?.dashboard?.title || "Admin Dashboard"}
                 description={t.admin?.dashboard?.subtitle || "View all users and error statistics"}
+                actions={(
+                    <Button variant="outline" asChild>
+                        <Link href="/admin/flowers">
+                            <Award className="h-4 w-4" />
+                            {t.flowers.adminEntry}
+                        </Link>
+                    </Button>
+                )}
             />
 
             {/* Overview Cards */}

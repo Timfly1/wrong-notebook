@@ -4,6 +4,9 @@ import {
     MAX_BACKUP_ERROR_ITEMS,
     MAX_BACKUP_EXAM_PAPERS,
     MAX_BACKUP_EXAM_QUESTIONS,
+    MAX_BACKUP_FLOWER_REDEMPTIONS,
+    MAX_BACKUP_FLOWER_REWARDS,
+    MAX_BACKUP_FLOWER_TRANSACTIONS,
     MAX_BACKUP_PAPER_GROUPS,
     MAX_BACKUP_PRACTICE_QUESTIONS,
     MAX_BACKUP_PRACTICE_RECORDS,
@@ -25,7 +28,7 @@ import {
  */
 
 /** 当前备份文件版本号 */
-export const BACKUP_VERSION = 34;
+export const BACKUP_VERSION = 35;
 
 /** 备份文件中的用户对象 */
 export interface BackupUser {
@@ -48,7 +51,7 @@ export interface BackupUser {
     mobileNavFourth?: string;
     /** version 33 起随管理员自己的偏好导出 */
     adminOwnNotebookEnabled?: boolean;
-    /** version 34 起导出：每日学习计划偏好 */
+    /** version 35 起导出：每日学习计划偏好 */
     dailyStudyMinutes?: number;
     studyMinutesPerQuestion?: number;
     studyExamDate?: string | null;
@@ -360,6 +363,60 @@ export interface BackupExtensionEntry {
     data: unknown;
 }
 
+/** 小红花流水（version 35 起导出） */
+export interface BackupFlowerTransaction {
+    id: string;
+    userId: string;
+    delta: number;
+    type: string;
+    reason: string;
+    refType: string | null;
+    refId: string | null;
+    dedupeKey: string | null;
+    operatorId: string | null;
+    createdAt: string | Date;
+}
+
+/** 小红花兑换申请（version 35 起导出） */
+export interface BackupFlowerRedemption {
+    id: string;
+    userId: string;
+    rewardId: string | null;
+    rewardName: string;
+    cost: number;
+    status: string;
+    note: string | null;
+    handledBy: string | null;
+    handledAt: string | Date | null;
+    createdAt: string | Date;
+}
+
+/** 小红花奖品（version 35 起导出，仅管理员整站备份携带） */
+export interface BackupFlowerReward {
+    id: string;
+    name: string;
+    description: string | null;
+    image: string | null;
+    cost: number;
+    stock: number;
+    isActive: boolean;
+    createdAt: string | Date;
+    updatedAt: string | Date;
+}
+
+/** 小红花规则与档位（version 35 起导出，仅管理员整站备份携带） */
+export interface BackupFlowerConfig {
+    rule: {
+        reviewCorrectEnabled: boolean;
+        reviewCorrectAmount: number;
+        variantCorrectEnabled: boolean;
+        variantCorrectAmount: number;
+        dailyCap: number;
+    };
+    examTiers: { minRate: number; amount: number }[];
+    streakTiers: { days: number; amount: number; enabled: boolean }[];
+}
+
 /** 真题库题目（version 14 起导出） */
 export interface BackupBankQuestion {
     id: string;
@@ -398,7 +455,7 @@ export interface BackupQuestionBank {
     updatedAt: string | Date;
     questions: BackupBankQuestion[];
 }
-/** 每日学习计划项（version 34 起导出） */
+/** 每日学习计划项（version 35 起导出） */
 export interface BackupStudyPlanItem {
     id: string;
     planId: string;
@@ -412,7 +469,7 @@ export interface BackupStudyPlanItem {
     createdAt: string | Date;
 }
 
-/** 每日学习计划（version 34 起导出） */
+/** 每日学习计划（version 35 起导出） */
 export interface BackupStudyPlan {
     id: string;
     userId: string;
@@ -452,8 +509,16 @@ export interface BackupFile {
     importBatches: unknown[];
     /** fork 扩展数据（version 7 起导出） */
     extensions: Record<string, BackupExtensionEntry>;
-    /** 每日学习计划（version 34 起导出） */
+    /** 每日学习计划（version 35 起导出） */
     studyPlans?: BackupStudyPlan[];
+    /** 小红花流水（version 35 起导出） */
+    flowerTransactions?: BackupFlowerTransaction[];
+    /** 小红花兑换申请（version 35 起导出） */
+    flowerRedemptions?: BackupFlowerRedemption[];
+    /** 小红花奖品（version 35 起导出，仅整站备份） */
+    flowerRewards?: BackupFlowerReward[];
+    /** 小红花规则与档位（version 35 起导出，仅整站备份） */
+    flowerConfig?: BackupFlowerConfig;
 }
 
 /** 导入侧日期类型：JSON 解析后总是字符串 */
@@ -593,8 +658,13 @@ export interface ImportableBackupFile {
     importTasks?: unknown;
     importBatches?: unknown;
     extensions?: unknown;
-    /** 每日学习计划（version 34 起导出） */
+    /** 每日学习计划（version 35 起导出） */
     studyPlans?: ImportedBackupStudyPlan[];
+    /** 小红花数据（version 35 起导出，旧版可缺失） */
+    flowerTransactions?: BackupFlowerTransaction[];
+    flowerRedemptions?: BackupFlowerRedemption[];
+    flowerRewards?: BackupFlowerReward[];
+    flowerConfig?: BackupFlowerConfig | null;
     /** 允许未知顶层字段（未来版本扩展） */
     [key: string]: unknown;
 }
@@ -647,6 +717,10 @@ const backupFileSchema = z.object({
     importTasks: z.array(z.unknown()).max(MAX_BACKUP_ERROR_ITEMS).optional(),
     importBatches: z.array(z.unknown()).max(MAX_BACKUP_EXAM_PAPERS).optional(),
     studyPlans: z.array(backupStudyPlanSchema).max(MAX_BACKUP_STUDY_PLANS).optional(),
+    flowerTransactions: z.array(z.record(z.string(), z.unknown())).max(MAX_BACKUP_FLOWER_TRANSACTIONS).optional(),
+    flowerRedemptions: z.array(z.record(z.string(), z.unknown())).max(MAX_BACKUP_FLOWER_REDEMPTIONS).optional(),
+    flowerRewards: z.array(z.record(z.string(), z.unknown())).max(MAX_BACKUP_FLOWER_REWARDS).optional(),
+    flowerConfig: z.unknown().optional(),
 }).passthrough();
 
 export type ParseBackupFileResult =

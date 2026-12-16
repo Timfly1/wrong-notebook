@@ -273,6 +273,54 @@ async function* streamBackupData(source: BackupStreamSource): AsyncGenerator<str
     // 待校对任务与未完成批次不再进入备份（第 13 版）：它们带整页图片，只在原设备继续处理
     yield `,"importTasks":[]`;
     yield `,"importBatches":[]`;
+    // 小红花流水与兑换记录随用户数据导出；奖品与规则属于全站配置，仅整站导出
+    yield `,"flowerTransactions":[`;
+    let flowerFirst = true;
+    // 逐条读取流水与兑换申请，避免一次性载入过多记录
+    let flowerTransactionCursor: string | undefined;
+    for (;;) {
+        const batch = await prisma.flowerTransaction.findMany({
+            where: userFilter,
+            orderBy: { id: "asc" },
+            take: 1000,
+            ...(flowerTransactionCursor ? { cursor: { id: flowerTransactionCursor }, skip: 1 } : {}),
+        });
+        for (const row of batch) {
+            yield `${flowerFirst ? "" : ","}${JSON.stringify(row)}`;
+            flowerFirst = false;
+        }
+        if (batch.length < 1000) break;
+        flowerTransactionCursor = batch[batch.length - 1].id;
+    }
+    yield `]`;
+    yield `,"flowerRedemptions":`;
+    const flowerRedemptions = await prisma.flowerRedemption.findMany({
+        where: userFilter,
+        orderBy: { id: "asc" },
+    });
+    yield `${JSON.stringify(flowerRedemptions)}`;
+    if (exportAll) {
+        yield `,"flowerRewards":`;
+        const flowerRewards = await prisma.flowerReward.findMany({ orderBy: { id: "asc" } });
+        yield `${JSON.stringify(flowerRewards)}`;
+        const [flowerRule, flowerExamTiers, flowerStreakTiers] = await Promise.all([
+            prisma.flowerRule.findUnique({ where: { id: "default" } }),
+            prisma.flowerExamTier.findMany({ orderBy: [{ minRate: "desc" }, { id: "asc" }] }),
+            prisma.flowerStreakTier.findMany({ orderBy: [{ days: "asc" }, { id: "asc" }] }),
+        ]);
+        const flowerConfig = flowerRule ? {
+            rule: {
+                reviewCorrectEnabled: flowerRule.reviewCorrectEnabled,
+                reviewCorrectAmount: flowerRule.reviewCorrectAmount,
+                variantCorrectEnabled: flowerRule.variantCorrectEnabled,
+                variantCorrectAmount: flowerRule.variantCorrectAmount,
+                dailyCap: flowerRule.dailyCap,
+            },
+            examTiers: flowerExamTiers.map(({ minRate, amount }) => ({ minRate, amount })),
+            streakTiers: flowerStreakTiers.map(({ days, amount, enabled }) => ({ days, amount, enabled })),
+        } : null;
+        yield `,"flowerConfig":${JSON.stringify(flowerConfig)}`;
+    }
     yield `,"extensions":${JSON.stringify(source.extensions)}`;
     yield `}`;
 

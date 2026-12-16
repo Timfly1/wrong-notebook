@@ -25,6 +25,7 @@ import type { SubQuestionResult } from "@/lib/question/sub-results";
 import type { PracticeResult } from "@/types/api";
 import type { User } from "@prisma/client";
 import { syncErrorItemReviewSchedule } from "@/lib/review-due";
+import { onExamResultsRecorded } from "@/lib/flowers/service";
 
 const logger = createLogger('exam-grading');
 
@@ -388,6 +389,11 @@ export async function gradeExamQuestions(input: GradeExamQuestionsInput): Promis
     // 只读或被移除成员批改时不得覆写共享错题本所有者的掌握度
     const writableAffected = await getWritableErrorItemIds(userId, [...affected]);
     if (writableAffected.length > 0) scheduleMasteryEvaluation(writableAffected);
+
+    // 拍照批改写入作答记录后按试卷得分率奖励小红花并检查连续打卡；失败不影响批改结果
+    await onExamResultsRecorded(paperId, userId).catch((error) => {
+        logger.warn({ error, userId, paperId }, 'Failed to award flowers after exam grading');
+    });
 
     const graded: ExamGradingSuccess[] = [];
     const failures: ExamGradingFailure[] = [];

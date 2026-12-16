@@ -96,6 +96,9 @@ async function clearUserData() {
     await database.reviewSchedule.deleteMany();
     await database.paperGroup.deleteMany({ where: { userId: 'user-1' } });
     await database.customQuestionType.deleteMany({ where: { userId: 'user-1' } });
+    await database.flowerTransaction.deleteMany({ where: { userId: 'user-1' } });
+    await database.flowerRedemption.deleteMany({ where: { userId: 'user-1' } });
+    await database.flowerReward.deleteMany();
 }
 
 beforeAll(() => {
@@ -128,6 +131,9 @@ beforeEach(async () => {
     await database.knowledgeTag.deleteMany();
     await database.subject.deleteMany();
     await database.user.deleteMany();
+    await database.flowerTransaction.deleteMany();
+    await database.flowerRedemption.deleteMany();
+    await database.flowerReward.deleteMany();
     await database.user.create({ data: { id: 'user-1', email: mocks.session.user.email, password: 'test-only' } });
     await database.subject.create({ data: { id: 'math', name: '数学', stage: 'junior_high', subjectKey: 'math', userId: 'user-1' } });
     await database.subject.create({ data: { id: 'math-cnm', name: '数学（课标）', stage: 'junior_high', subjectKey: 'math', tagSet: 'cn-math-taxonomy', userId: 'user-1' } });
@@ -281,9 +287,9 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         spy.mockRestore();
     });
 
-    it('导出文件使用第 34 版格式，包含 tagSet、小问、练习生成题、试卷配图、单题出题方式、题库来源、自定义题型、空共享关系与空的 extensions', async () => {
+    it('导出文件使用第 35 版格式，包含 tagSet、小问、练习生成题、试卷配图、单题出题方式、题库来源、自定义题型、空共享关系与空的 extensions', async () => {
         const backup = await exportBackup();
-        expect(backup.version).toBe(34);
+        expect(backup.version).toBe(35);
         expect(backup.notebookShares).toEqual([]);
         expect(backup.errorItems.find((item: { id: string }) => item.id === 'item-1')?.subQuestions)
             .toBe(JSON.stringify([
@@ -294,6 +300,8 @@ describe('数据导出后再导入（真实 SQLite）', () => {
             expect.objectContaining({ key: 'custom_1', nameZh: '看图说话', nameEn: 'Picture Writing', isActive: true }),
         ]);
         expect(backup.extensions).toEqual({});
+        expect(backup.flowerTransactions).toEqual([]);
+        expect(backup.flowerRedemptions).toEqual([]);
         expect(backup.errorItems.find((item: { id: string }) => item.id === 'item-1')?.analysisFigureSvg).toBe(figure);
         expect(backup.paperGroups).toContainEqual(expect.objectContaining({ id: 'group-b', key: 'b', name: 'B卷' }));
         expect(backup.systemTags).toBeDefined();
@@ -321,6 +329,69 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(backup.practiceRecords).toEqual(
             expect.arrayContaining([expect.objectContaining({ practiceQuestionId: 'pq-1' })])
         );
+    });
+
+    it('小红花规则、奖品、流水与兑换申请随整站备份往返且重复导入不重复', async () => {
+        mocks.session = { user: { id: 'user-1', email: 'backup-test@example.com', role: 'admin' }, expires: '2099-01-01' };
+        await database.user.update({ where: { id: 'user-1' }, data: { role: 'admin' } });
+        await database.flowerReward.create({
+            data: { id: 'flower-reward-1', name: '贴纸', description: '一版', image: '⭐', cost: 2, stock: 3, isActive: true },
+        });
+        await database.flowerTransaction.create({
+            data: {
+                id: 'flower-tx-1', userId: 'user-1', delta: 5, type: 'earn', reason: '认真完成作业',
+                refType: 'manual', refId: null, dedupeKey: 'backup:test:flower:earn', operatorId: null,
+            },
+        });
+        await database.flowerTransaction.create({
+            data: {
+                id: 'flower-tx-2', userId: 'user-1', delta: -2, type: 'spend', reason: '兑换奖品：贴纸',
+                refType: 'redemption', refId: 'flower-redemption-1', dedupeKey: 'backup:test:flower:spend', operatorId: null,
+            },
+        });
+        await database.flowerRedemption.create({
+            data: {
+                id: 'flower-redemption-1', userId: 'user-1', rewardId: 'flower-reward-1', rewardName: '贴纸',
+                cost: 2, status: 'approved', note: '已备货', handledBy: 'user-1',
+                handledAt: new Date('2026-12-01T00:00:00Z'),
+            },
+        });
+
+        const backup = await exportBackup('?all=true');
+        expect(backup.flowerTransactions).toEqual(expect.arrayContaining([
+            expect.objectContaining({ id: 'flower-tx-1', delta: 5, type: 'earn' }),
+            expect.objectContaining({ id: 'flower-tx-2', delta: -2, type: 'spend' }),
+        ]));
+        expect(backup.flowerRedemptions).toContainEqual(expect.objectContaining({
+            id: 'flower-redemption-1', rewardId: 'flower-reward-1', status: 'approved', cost: 2,
+        }));
+        expect(backup.flowerRewards).toContainEqual(expect.objectContaining({ id: 'flower-reward-1', name: '贴纸', cost: 2, stock: 3 }));
+        expect(backup.flowerConfig).toMatchObject({ rule: { dailyCap: 20, reviewCorrectAmount: 1, variantCorrectAmount: 2 } });
+
+        await clearUserData();
+        expect(await database.flowerReward.count()).toBe(0);
+        const { stats } = await importBackup(backup, '?all=true');
+        expect(stats).toMatchObject({
+            flowerTransactionsCreated: 2,
+            flowerRedemptionsCreated: 1,
+            flowerRewardsCreated: 1,
+        });
+
+        const restoredReward = await database.flowerReward.findUniqueOrThrow({ where: { id: 'flower-reward-1' } });
+        expect(restoredReward).toMatchObject({ name: '贴纸', image: '⭐', cost: 2, stock: 3, isActive: true });
+        const restoredTransactions = await database.flowerTransaction.findMany({ where: { userId: 'user-1' }, orderBy: { id: 'asc' } });
+        expect(restoredTransactions.map((row) => ({ id: row.id, delta: row.delta, dedupeKey: row.dedupeKey }))).toEqual([
+            { id: 'flower-tx-1', delta: 5, dedupeKey: 'backup:test:flower:earn' },
+            { id: 'flower-tx-2', delta: -2, dedupeKey: 'backup:test:flower:spend' },
+        ]);
+        const restoredRedemption = await database.flowerRedemption.findUniqueOrThrow({ where: { id: 'flower-redemption-1' } });
+        expect(restoredRedemption).toMatchObject({ userId: 'user-1', rewardId: 'flower-reward-1', status: 'approved', note: '已备货' });
+
+        // 重复导入按原 ID 跳过，不新增记录
+        await importBackup(backup, '?all=true');
+        expect(await database.flowerTransaction.count({ where: { userId: 'user-1' } })).toBe(2);
+        expect(await database.flowerRedemption.count({ where: { userId: 'user-1' } })).toBe(1);
+        expect(await database.flowerReward.count()).toBe(1);
     });
 
     it('真题库与题目随备份往返，按 ID 去重且不影响错题', async () => {
@@ -1253,7 +1324,7 @@ describe('数据导出后再导入（真实 SQLite）', () => {
         expect(response.status).toBe(200);
         const compressed = Buffer.from(await response.arrayBuffer());
         expect([compressed[0], compressed[1]]).toEqual([0x1f, 0x8b]);
-        expect(JSON.parse(gunzipSync(compressed).toString('utf8')).version).toBe(34);
+        expect(JSON.parse(gunzipSync(compressed).toString('utf8')).version).toBe(35);
 
         await clearUserData();
         const imported = await IMPORT(new Request('http://localhost/api/import', {

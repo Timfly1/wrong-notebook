@@ -29,6 +29,9 @@ export interface ImportStats {
     customQuestionTypesCreated: number;
     studyPlansCreated: number;
     studyPlanItemsCreated: number;
+    flowerTransactionsCreated: number;
+    flowerRedemptionsCreated: number;
+    flowerRewardsCreated: number;
     extensionsImported: Record<string, number>;
 }
 
@@ -114,6 +117,9 @@ export function createImportContext({ tx, user, importAll, normalized }: ImportW
             customQuestionTypesCreated: 0,
             studyPlansCreated: 0,
             studyPlanItemsCreated: 0,
+            flowerTransactionsCreated: 0,
+            flowerRedemptionsCreated: 0,
+            flowerRewardsCreated: 0,
             extensionsImported: {},
         },
         masteryIds: new Set<string>(),

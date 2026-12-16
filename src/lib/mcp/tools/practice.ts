@@ -24,6 +24,7 @@ import { selectBankQuestion } from "@/lib/question-bank/selection";
 import { generatePracticeSchema } from "@/lib/schemas/practice";
 import { McpToolError, mcpLogger as logger, quotaRejectionError } from "./shared";
 import { syncErrorItemReviewSchedule } from "@/lib/review-due";
+import { onPracticeRecordCreated } from "@/lib/flowers/service";
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'harder'] as const;
 const PRACTICE_SOURCES = ['practice', 'manual', 'review'] as const;
@@ -151,6 +152,10 @@ export async function recordPracticeResult(user: User, input: RecordPracticeResu
             } : {}),
             ...(parsed.data.takenAt ? { createdAt: new Date(parsed.data.takenAt) } : {}),
         },
+    });
+
+    await onPracticeRecordCreated(record.id, userId).catch((error) => {
+        logger.warn({ error, recordId: record.id }, 'Failed to award flowers for practice record');
     });
 
     if (errorItemId && result && canWriteNotebook(itemRole)) {

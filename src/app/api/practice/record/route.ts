@@ -15,6 +15,7 @@ import { deriveSubResultOutcome, missingSubQuestionIndexes, normalizeSubResults,
 import type { SubQuestion } from "@/lib/question/sub-questions";
 import type { SubQuestionResult } from "@/lib/question/sub-results";
 import { syncErrorItemReviewSchedule } from "@/lib/review-due";
+import { onPracticeRecordCreated } from "@/lib/flowers/service";
 
 const logger = createLogger('api:practice:record');
 
@@ -148,6 +149,11 @@ async function handlePost(req: Request, { user }: AuthenticatedContext) {
                 } : {}),
                 ...(parsed.data.takenAt ? { createdAt: new Date(parsed.data.takenAt) } : {}),
             },
+        });
+
+        // 作答记录写入后发放小红花：失败不影响作答保存
+        await onPracticeRecordCreated(record.id, userId).catch((error) => {
+            logger.warn({ error, recordId: record.id }, 'Failed to award flowers for practice record');
         });
 
         // 只读共享成员只写自己的 PracticeRecord；掌握度属于错题本体，仅所有者与可编辑成员可更新

@@ -8,6 +8,7 @@ import { deriveSubResultOutcome, missingSubQuestionIndexes, normalizeSubResults,
 import { resolveQuestionDifficulty, resolveQuestionMode } from "@/lib/exam/exam-types";
 import type { ExamMode } from "@/lib/exam/exam-types";
 import { syncErrorItemReviewSchedule } from "@/lib/review-due";
+import { onExamResultsRecorded } from "@/lib/flowers/service";
 
 /** 作答结果录入与原题快照复制。 */
 
@@ -115,6 +116,8 @@ export async function recordExamResults(paperId: string, userId: string, takenAt
     for (const errorItemId of affected) {
         await syncErrorItemReviewSchedule(errorItemId).catch(() => undefined);
     }
+    // 试卷录分成功后按得分率档位奖励小红花并检查连续打卡；奖励失败不影响录分
+    await onExamResultsRecorded(paperId, userId).catch(() => undefined);
     return [...affected];
 }
 
