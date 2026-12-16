@@ -3,9 +3,9 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
     return {
         id: '/',
-        name: '小马错题本',
-        short_name: '小马错题本',
-        description: 'AI 驱动的智能错题管理系统，帮助学生高效整理、分析和复习错题',
+        name: '玥冉错题本',
+        short_name: '玥冉错题本',
+        description: 'AI 驱动的智能错题本，帮助学生整理、分析、复习错题',
         lang: 'zh-CN',
         start_url: '/',
         scope: '/',

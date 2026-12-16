@@ -1,6 +1,6 @@
 # Question Exchange Format JSON v1
 
-This document defines the **Wrong Notebook Question Exchange Format JSON v1**: used for JSON file import/export, agent submissions, and interoperability with other projects.
+This document defines the **Yueran Question Exchange Format JSON v1**: used for JSON file import/export, agent submissions, and interoperability with other projects.
 
 - Implementation: `src/lib/question-format/` (pure-function library, works in browser and server)
 - JSON Schema: `doc/schemas/questions-v1.schema.json` (draft 2020-12)

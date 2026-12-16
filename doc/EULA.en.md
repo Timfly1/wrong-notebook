@@ -1,14 +1,14 @@
-# Wrong Notebook Administrator Agreement
+# Yueran Administrator Agreement
 
 Version: v1 · Effective date: 2026-11-05
 
 > This agreement is a general template and is not legal advice. Consult a legal professional for important deployments.
 
-This agreement applies to the party that deploys and operates a Wrong Notebook (wrong-notebook) instance (the "administrator"). It does not change how ordinary users register, sign in or use an instance.
+This agreement applies to the party that deploys and operates a Yueran (wrong-notebook) instance (the "administrator"). It does not change how ordinary users register, sign in or use an instance.
 
 ## 1. Software license
 
-Wrong Notebook is open-source software licensed under the LICENSE file in its repository (MIT License). This agreement does not restrict any right granted by the LICENSE; where they conflict, the LICENSE prevails.
+Yueran is open-source software licensed under the LICENSE file in its repository (MIT License). This agreement does not restrict any right granted by the LICENSE; where they conflict, the LICENSE prevails.
 
 ## 2. Intellectual property
 
@@ -20,7 +20,7 @@ Anonymous telemetry has three instance-level switches, controlled by the adminis
 
 - **Local recording** (off by default): usage statistics and error details are stored only in this instance's database for troubleshooting and deleted automatically after the retention period.
 - **Error reporting** (on by default, effective only when local recording or forwarding is on): records page and API errors.
-- **Forwarding** (on by default after accepting this agreement): the instance periodically sends anonymous usage statistics and error fingerprints to the Wrong Notebook collection service.
+- **Forwarding** (on by default after accepting this agreement): the instance periodically sends anonymous usage statistics and error fingerprints to the Yueran collection service.
 
 Forwarded data contains only the app version, deployment platform, event names with enumerated dimensions (such as success, AI provider and duration range), error categories and 16-character error fingerprints. It **does not** contain user or instance identifiers, IP addresses, email addresses, question content, OCR text, AI conversations, error messages or stack traces.
 
