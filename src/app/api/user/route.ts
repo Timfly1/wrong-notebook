@@ -17,6 +17,7 @@ import { THEME_PREFERENCES } from "@/lib/theme";
 import { GRADE_RECOGNITION_MODES } from "@/lib/question/question-grade";
 import { GRADE_SEMESTERS } from "@/lib/grade-options";
 import { MOBILE_NAV_FOURTH_OPTIONS } from "@/lib/mobile-nav";
+import { MAX_DAILY_STUDY_MINUTES, MIN_DAILY_STUDY_MINUTES, MAX_MINUTES_PER_QUESTION, MIN_MINUTES_PER_QUESTION, isValidDateKey } from "@/lib/study-plan/core";
 
 const logger = createLogger('api:user');
 
@@ -38,6 +39,9 @@ const userUpdateSchema = z.object({
     adminOwnNotebookEnabled: z.boolean().optional(),
     questionDuplicateThreshold: z.number().min(1).max(100).multipleOf(0.01).optional(),
     masteryThreshold: z.number().int().min(MIN_MASTERY_THRESHOLD).max(MAX_MASTERY_THRESHOLD).optional(),
+    dailyStudyMinutes: z.number().int().min(MIN_DAILY_STUDY_MINUTES).max(MAX_DAILY_STUDY_MINUTES).optional(),
+    studyMinutesPerQuestion: z.number().int().min(MIN_MINUTES_PER_QUESTION).max(MAX_MINUTES_PER_QUESTION).optional(),
+    studyExamDate: z.union([z.literal(''), z.string().refine(isValidDateKey, { message: 'Invalid exam date' })]).nullable().optional(),
 });
 
 /**
@@ -63,6 +67,9 @@ export const GET = withUser(async (_req: Request, { user, session }: Authenticat
                 adminOwnNotebookEnabled: user.role === 'admin' && user.id === session.user.id,
                 questionDuplicateThreshold: true,
                 masteryThreshold: true,
+                dailyStudyMinutes: true,
+                studyMinutesPerQuestion: true,
+                studyExamDate: true,
                 aiDataConsentAt: true,
                 // Do not return password
             }
@@ -84,7 +91,7 @@ export const GET = withUser(async (_req: Request, { user, session }: Authenticat
 async function handlePatch(req: Request, { session, user }: AuthenticatedContext) {
     try {
         const body = await req.json();
-        const { name, email, password, currentPassword, educationStage, enrollmentYear, gradeRecognitionMode, fixedGradeSemester, confirmBeforeImport, enableGeogebra, enableSvgAnimation, themePreference, mobileNavFourth, adminOwnNotebookEnabled, questionDuplicateThreshold, masteryThreshold } = userUpdateSchema.parse(body);
+        const { name, email, password, currentPassword, educationStage, enrollmentYear, gradeRecognitionMode, fixedGradeSemester, confirmBeforeImport, enableGeogebra, enableSvgAnimation, themePreference, mobileNavFourth, adminOwnNotebookEnabled, questionDuplicateThreshold, masteryThreshold, dailyStudyMinutes, studyMinutesPerQuestion, studyExamDate } = userUpdateSchema.parse(body);
 
         // 管理员以他人身份查看（view-as）时，普通偏好可按目标账号更新，但账号凭据不能误改
         const emailChanged = Boolean(email && email.trim() && email.trim() !== user.email);
@@ -127,6 +134,15 @@ async function handlePatch(req: Request, { session, user }: AuthenticatedContext
         }
         if (typeof masteryThreshold === 'number') {
             updateData.masteryThreshold = masteryThreshold;
+        }
+        if (typeof dailyStudyMinutes === 'number') {
+            updateData.dailyStudyMinutes = dailyStudyMinutes;
+        }
+        if (typeof studyMinutesPerQuestion === 'number') {
+            updateData.studyMinutesPerQuestion = studyMinutesPerQuestion;
+        }
+        if (studyExamDate !== undefined) {
+            updateData.studyExamDate = studyExamDate === null || studyExamDate === '' ? null : studyExamDate;
         }
 
         // 验证邮箱格式（如果提供了邮箱）
@@ -182,6 +198,9 @@ async function handlePatch(req: Request, { session, user }: AuthenticatedContext
                     adminOwnNotebookEnabled: ownAdminProfile,
                     questionDuplicateThreshold: true,
                     masteryThreshold: true,
+                    dailyStudyMinutes: true,
+                    studyMinutesPerQuestion: true,
+                    studyExamDate: true,
                 }
             });
             // 阈值变化后同步已存的 masteryLevel，与按阈值推导的复习状态保持一致

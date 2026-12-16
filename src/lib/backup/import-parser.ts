@@ -14,6 +14,7 @@ import type {
     ImportedBackupPracticeRecord,
     ImportedBackupPracticeQuestion,
     ImportedBackupReviewSchedule,
+    ImportedBackupStudyPlan,
 } from "@/lib/backup/format";
 import { parseLastPractice } from "@/lib/last-practice";
 import { MAX_MASTERY_THRESHOLD, MIN_MASTERY_THRESHOLD } from "@/lib/mastery-status";
@@ -33,6 +34,15 @@ import { normalizeStoredSubResults, normalizeSubResultScore } from "@/lib/questi
 import { EXAM_DIFFICULTIES, EXAM_MODES, EXAM_SCOPES } from "@/lib/exam/exam";
 import { isPracticeResult } from "@/lib/mastery";
 import { MOBILE_NAV_FOURTH_OPTIONS } from "@/lib/mobile-nav";
+import {
+    MAX_DAILY_STUDY_MINUTES,
+    MAX_MINUTES_PER_QUESTION,
+    MAX_PLAN_QUESTIONS,
+    MIN_DAILY_STUDY_MINUTES,
+    MIN_MINUTES_PER_QUESTION,
+    isStudyPlanReason,
+    isValidDateKey,
+} from "@/lib/study-plan/core";
 
 export type ImportData = ImportableBackupFile;
 
@@ -47,6 +57,9 @@ const PREFERENCE_SCHEMAS = {
     enableSvgAnimation: z.boolean(),
     themePreference: z.enum(THEME_PREFERENCES),
     mobileNavFourth: z.enum(MOBILE_NAV_FOURTH_OPTIONS),
+    dailyStudyMinutes: z.number().int().min(MIN_DAILY_STUDY_MINUTES).max(MAX_DAILY_STUDY_MINUTES),
+    studyMinutesPerQuestion: z.number().int().min(MIN_MINUTES_PER_QUESTION).max(MAX_MINUTES_PER_QUESTION),
+    studyExamDate: z.union([z.literal(''), z.string().refine(isValidDateKey)]).nullable().transform((value) => value === '' ? null : value),
 };
 
 /** Validate and parse a date string, returning undefined if invalid */
@@ -164,6 +177,29 @@ export interface NormalizedPracticeRecord {
     source: string;
 }
 
+/** 规范化的学习计划项 */
+export interface NormalizedStudyPlanItem {
+    id: string;
+    questionId: string;
+    reason: string;
+    estimatedMinutes: number;
+    done: boolean;
+    doneAt: Date | undefined;
+    sortOrder: number;
+    carriedOver: boolean;
+    createdAt: Date | undefined;
+}
+
+/** 规范化的学习计划 */
+export interface NormalizedStudyPlan {
+    id: string;
+    userId: string;
+    date: string;
+    generatedAt: Date | undefined;
+    createdAt: Date | undefined;
+    items: NormalizedStudyPlanItem[];
+}
+
 /** 规范化的智能练习生成题 */
 export interface NormalizedPracticeQuestion {
     raw: ImportedBackupPracticeQuestion;
@@ -186,6 +222,7 @@ export interface NormalizedImportData {
     reviewSchedules: NormalizedReviewSchedule[];
     practiceRecords: NormalizedPracticeRecord[];
     practiceQuestions: NormalizedPracticeQuestion[];
+    studyPlans: NormalizedStudyPlan[];
     examPapers: NormalizedExamPaper[];
     paperGroups: NonNullable<ImportData['paperGroups']>;
     customQuestionTypes: NonNullable<ImportData['customQuestionTypes']>;
@@ -270,6 +307,30 @@ function normalizePracticeRecord(record: ImportedBackupPracticeRecord): Normaliz
     };
 }
 
+function normalizeStudyPlan(plan: ImportedBackupStudyPlan): NormalizedStudyPlan {
+    const items = Array.isArray(plan.items) ? plan.items : [];
+    return {
+        id: plan.id,
+        userId: plan.userId,
+        date: typeof plan.date === 'string' ? plan.date : '',
+        generatedAt: safeParseDate(plan.generatedAt),
+        createdAt: safeParseDate(plan.createdAt),
+        items: items.slice(0, MAX_PLAN_QUESTIONS * 10).map((item) => ({
+            id: item.id,
+            questionId: typeof item.questionId === 'string' ? item.questionId : '',
+            reason: isStudyPlanReason(item.reason) ? item.reason : 'low_mastery',
+            estimatedMinutes: Number.isInteger(item.estimatedMinutes) && item.estimatedMinutes > 0
+                ? Math.min(120, item.estimatedMinutes)
+                : 3,
+            done: item.done === true,
+            doneAt: safeParseDate(item.doneAt),
+            sortOrder: Number.isInteger(item.sortOrder) ? item.sortOrder : 0,
+            carriedOver: item.carriedOver === true,
+            createdAt: safeParseDate(item.createdAt),
+        })),
+    };
+}
+
 function normalizePracticeQuestion(question: ImportedBackupPracticeQuestion): NormalizedPracticeQuestion {
     return {
         raw: question,
@@ -315,6 +376,7 @@ export function normalizeBackupForImport(body: ImportData, belongsToCurrentUser:
         })),
         practiceRecords: (body.practiceRecords ?? []).map(normalizePracticeRecord),
         practiceQuestions: (body.practiceQuestions ?? []).map(normalizePracticeQuestion),
+        studyPlans: (body.studyPlans ?? []).map(normalizeStudyPlan),
         examPapers: (body.examPapers ?? []).map(normalizeExamPaper),
         paperGroups: body.paperGroups ?? [],
         customQuestionTypes: body.customQuestionTypes ?? [],

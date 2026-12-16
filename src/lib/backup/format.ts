@@ -9,6 +9,8 @@ import {
     MAX_BACKUP_PRACTICE_RECORDS,
     MAX_BACKUP_QUESTION_BANKS,
     MAX_BACKUP_REVIEW_SCHEDULES,
+    MAX_BACKUP_STUDY_PLANS,
+    MAX_BACKUP_STUDY_PLAN_ITEMS,
     MAX_BACKUP_TAGS,
 } from "@/lib/backup/limits";
 
@@ -23,7 +25,7 @@ import {
  */
 
 /** 当前备份文件版本号 */
-export const BACKUP_VERSION = 33;
+export const BACKUP_VERSION = 34;
 
 /** 备份文件中的用户对象 */
 export interface BackupUser {
@@ -46,6 +48,10 @@ export interface BackupUser {
     mobileNavFourth?: string;
     /** version 33 起随管理员自己的偏好导出 */
     adminOwnNotebookEnabled?: boolean;
+    /** version 34 起导出：每日学习计划偏好 */
+    dailyStudyMinutes?: number;
+    studyMinutesPerQuestion?: number;
+    studyExamDate?: string | null;
 }
 
 /** 备份文件中的学科 */
@@ -392,6 +398,30 @@ export interface BackupQuestionBank {
     updatedAt: string | Date;
     questions: BackupBankQuestion[];
 }
+/** 每日学习计划项（version 34 起导出） */
+export interface BackupStudyPlanItem {
+    id: string;
+    planId: string;
+    questionId: string;
+    reason: string;
+    estimatedMinutes: number;
+    done: boolean;
+    doneAt?: string | Date | null;
+    sortOrder: number;
+    carriedOver?: boolean;
+    createdAt: string | Date;
+}
+
+/** 每日学习计划（version 34 起导出） */
+export interface BackupStudyPlan {
+    id: string;
+    userId: string;
+    date: string;
+    generatedAt: string | Date;
+    createdAt: string | Date;
+    items: BackupStudyPlanItem[];
+}
+
 /** 备份文件的顶层结构：导出侧写出的结构 */
 export interface BackupFile {
     version: number;
@@ -422,6 +452,8 @@ export interface BackupFile {
     importBatches: unknown[];
     /** fork 扩展数据（version 7 起导出） */
     extensions: Record<string, BackupExtensionEntry>;
+    /** 每日学习计划（version 34 起导出） */
+    studyPlans?: BackupStudyPlan[];
 }
 
 /** 导入侧日期类型：JSON 解析后总是字符串 */
@@ -521,6 +553,19 @@ export type ImportedBackupQuestionBank = Omit<BackupQuestionBank, "createdAt" | 
     questions: ImportedBackupBankQuestion[];
 };
 
+/** 导入侧的学习计划项 */
+export type ImportedBackupStudyPlanItem = Omit<BackupStudyPlanItem, "createdAt" | "doneAt"> & {
+    doneAt?: ImportedDate | null;
+    createdAt: ImportedDate;
+};
+
+/** 导入侧的学习计划 */
+export type ImportedBackupStudyPlan = Omit<BackupStudyPlan, "generatedAt" | "createdAt" | "items"> & {
+    generatedAt: ImportedDate;
+    createdAt: ImportedDate;
+    items: ImportedBackupStudyPlanItem[];
+};
+
 /**
  * 导入侧可接受的备份结构。旧版本缺失的顶层字段标为可选，
  * 日期字段在导入侧为字符串（JSON 解析结果），避免拒绝旧版本备份。
@@ -548,6 +593,8 @@ export interface ImportableBackupFile {
     importTasks?: unknown;
     importBatches?: unknown;
     extensions?: unknown;
+    /** 每日学习计划（version 34 起导出） */
+    studyPlans?: ImportedBackupStudyPlan[];
     /** 允许未知顶层字段（未来版本扩展） */
     [key: string]: unknown;
 }
@@ -574,6 +621,9 @@ const backupExamPaperSchema = backupIdObjectSchema.extend({
 const backupQuestionBankSchema = backupIdObjectSchema.extend({
     questions: z.array(z.unknown()).max(MAX_BACKUP_BANK_QUESTIONS).optional(),
 });
+const backupStudyPlanSchema = backupIdObjectSchema.extend({
+    items: z.array(z.record(z.string(), z.unknown())).max(MAX_BACKUP_STUDY_PLAN_ITEMS).optional(),
+});
 
 /**
  * 顶层 schema 保持对未来字段的宽容，但对会进入导入写入器的嵌套数组做结构与数量校验。
@@ -596,6 +646,7 @@ const backupFileSchema = z.object({
     questionBanks: z.array(backupQuestionBankSchema).max(MAX_BACKUP_QUESTION_BANKS).optional(),
     importTasks: z.array(z.unknown()).max(MAX_BACKUP_ERROR_ITEMS).optional(),
     importBatches: z.array(z.unknown()).max(MAX_BACKUP_EXAM_PAPERS).optional(),
+    studyPlans: z.array(backupStudyPlanSchema).max(MAX_BACKUP_STUDY_PLANS).optional(),
 }).passthrough();
 
 export type ParseBackupFileResult =
