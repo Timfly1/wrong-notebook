@@ -28,7 +28,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
                     <button
                         type="button"
                         onClick={reset}
-                        style={{ padding: "8px 20px", fontSize: 14, borderRadius: 8, border: "none", background: "#4f46e5", color: "#fff", cursor: "pointer" }}
+                        style={{ padding: "8px 20px", fontSize: 14, borderRadius: 8, border: "none", background: "#0D9488", color: "#fff", cursor: "pointer" }}
                     >
                         重试 / Retry
                     </button>

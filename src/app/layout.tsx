@@ -23,7 +23,7 @@ const geistMono = localFont({
 });
 
 export const viewport: Viewport = {
-  themeColor: '#4f46e5',
+  themeColor: '#0D9488',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: '玥冉错题本',
+    title: '知新小本',
   },
   formatDetection: {
     telephone: false,
@@ -59,7 +59,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" translate="no" suppressHydrationWarning>
       <head>
-        <title>玥冉错题本</title>
+        <title>知新小本</title>
         {/* 禁止浏览器（Chrome/Edge）自动整页翻译，避免英语等外语题目被机器翻译成中文 */}
         <meta name="google" content="notranslate" />
         {/* 旧内核（HarmonyOS ArkWeb / Chromium < 119）缺少 Promise.withResolvers，图片导入依赖该 API */}

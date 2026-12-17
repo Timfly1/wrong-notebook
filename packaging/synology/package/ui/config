@@ -3,8 +3,8 @@
         "com.margrop.wrongnotebook": {
             "type": "url",
             "allUsers": true,
-            "title": "玥冉错题本",
-            "desc": "玥冉错题本",
+            "title": "知新小本",
+            "desc": "知新小本",
             "icon": "images/icon_{0}.png",
             "protocol": "http",
             "port": "39300",

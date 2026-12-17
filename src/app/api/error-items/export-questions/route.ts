@@ -125,7 +125,7 @@ export const POST = withUser(async (req: Request, { user }: AuthenticatedContext
         const jsonString = JSON.stringify(file, null, 2);
 
         const dateStr = formatDateTime(new Date(), "yyyy-MM-dd", getAppTimeZone());
-        const filename = `wrong-notebook-questions-${dateStr.replace(/-/g, "")}.json`;
+        const filename = `zhixin-questions-${dateStr.replace(/-/g, "")}.json`;
 
         logger.info({
             userId: user.id,

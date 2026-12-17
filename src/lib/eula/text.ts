@@ -3,17 +3,17 @@
  * doc/EULA.md、doc/EULA.en.md 是文档副本，由单元测试检查两份内容一致；修改时两处同步
  */
 export const EULA_TEXT = {
-    zh: `# 玥冉错题本使用协议（管理员）
+    zh: `# 知新小本使用协议（管理员）
 
 版本：v1 · 生效日期：2026-11-05
 
 > 本协议是通用模板，不构成法律意见。重要部署请自行咨询法律专业人士。
 
-本协议约束部署并运营玥冉错题本（wrong-notebook）实例的一方（下称“管理员”）。普通用户在实例中注册、登录和使用的流程不受本协议影响。
+本协议约束部署并运营知新小本（wrong-notebook）实例的一方（下称“管理员”）。普通用户在实例中注册、登录和使用的流程不受本协议影响。
 
 ## 1. 软件许可
 
-玥冉错题本是开源软件，按仓库中的 LICENSE（MIT 许可证）授权。本协议不限制 LICENSE 授予的任何权利；二者冲突时以 LICENSE 为准。
+知新小本是开源软件，按仓库中的 LICENSE（MIT 许可证）授权。本协议不限制 LICENSE 授予的任何权利；二者冲突时以 LICENSE 为准。
 
 ## 2. 知识产权
 
@@ -21,11 +21,11 @@ export const EULA_TEXT = {
 
 ## 3. 数据收集
 
-玥冉错题本的匿名遥测分三层，均为实例级开关，由管理员在“设置 → 用户管理 → 隐私与遥测”中决定：
+知新小本的匿名遥测分三层，均为实例级开关，由管理员在“设置 → 用户管理 → 隐私与遥测”中决定：
 
 - **本地记录**（默认关闭）：功能使用统计与错误详情只保存在本实例的数据库中，供管理员排查问题，按保留天数自动删除。
 - **错误回报**（默认开启，只在本地记录或外发开启时生效）：记录页面与接口的异常。
-- **外发**（同意本协议后默认开启）：实例定期向玥冉错题本收集服务发送匿名的功能使用统计和错误指纹。
+- **外发**（同意本协议后默认开启）：实例定期向知新小本收集服务发送匿名的功能使用统计和错误指纹。
 
 外发内容只有：应用版本、部署形态、事件名称及其枚举维度（如是否成功、所用 AI 服务商、耗时区间）、错误类别与 16 位错误指纹。**不包含**用户或实例标识、IP、邮箱、题目内容、OCR 文本、AI 对话、错误原文或堆栈。
 
@@ -59,17 +59,17 @@ export const EULA_TEXT = {
 
 协议的实质内容（权利义务、数据收集范围、外发对象）变化时会升级版本。升级后，实例会暂停外发，管理员重新同意前无法进入管理功能；普通用户的使用不受影响。
 `,
-    en: `# Yueran Administrator Agreement
+    en: `# ZhiXin Administrator Agreement
 
 Version: v1 · Effective date: 2026-11-05
 
 > This agreement is a general template and is not legal advice. Consult a legal professional for important deployments.
 
-This agreement applies to the party that deploys and operates a Yueran (wrong-notebook) instance (the "administrator"). It does not change how ordinary users register, sign in or use an instance.
+This agreement applies to the party that deploys and operates a ZhiXin (wrong-notebook) instance (the "administrator"). It does not change how ordinary users register, sign in or use an instance.
 
 ## 1. Software license
 
-Yueran is open-source software licensed under the LICENSE file in its repository (MIT License). This agreement does not restrict any right granted by the LICENSE; where they conflict, the LICENSE prevails.
+ZhiXin is open-source software licensed under the LICENSE file in its repository (MIT License). This agreement does not restrict any right granted by the LICENSE; where they conflict, the LICENSE prevails.
 
 ## 2. Intellectual property
 
@@ -81,7 +81,7 @@ Anonymous telemetry has three instance-level switches, controlled by the adminis
 
 - **Local recording** (off by default): usage statistics and error details are stored only in this instance's database for troubleshooting and deleted automatically after the retention period.
 - **Error reporting** (on by default, effective only when local recording or forwarding is on): records page and API errors.
-- **Forwarding** (on by default after accepting this agreement): the instance periodically sends anonymous usage statistics and error fingerprints to the Yueran collection service.
+- **Forwarding** (on by default after accepting this agreement): the instance periodically sends anonymous usage statistics and error fingerprints to the ZhiXin collection service.
 
 Forwarded data contains only the app version, deployment platform, event names with enumerated dimensions (such as success, AI provider and duration range), error categories and 16-character error fingerprints. It **does not** contain user or instance identifiers, IP addresses, email addresses, question content, OCR text, AI conversations, error messages or stack traces.
 

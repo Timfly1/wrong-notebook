@@ -50,7 +50,7 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "shortcutName": "玥冉错题本",
+      "shortcutName": "知新小本",
       "artifactName": "WrongNotebook-Win-Setup-${version}-${arch}.${ext}"
     },
     "portable": {
@@ -71,7 +71,7 @@
     "linux": {
       "category": "Education",
       "executableName": "wrong-notebook",
-      "synopsis": "玥冉错题本",
+      "synopsis": "知新小本",
       "target": [
         "AppImage",
         "deb"

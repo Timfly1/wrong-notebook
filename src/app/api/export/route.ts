@@ -450,8 +450,8 @@ export const GET = withUser(async (req: Request, { user, session }: Authenticate
 
         const dateStr = formatDateTime(new Date(), 'yyyy-MM-dd', getAppTimeZone());
         const filename = exportAll
-            ? `wrong-notebook-export-all-${dateStr}.json`
-            : `wrong-notebook-export-${dateStr}.json`;
+            ? `zhixin-export-all-${dateStr}.json`
+            : `zhixin-export-${dateStr}.json`;
 
         // 响应体按字节读取，先把 JSON 片段编码为 Buffer，再交给压缩流
         const bytes = (async function* () {

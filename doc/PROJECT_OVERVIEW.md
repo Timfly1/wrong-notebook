@@ -1,4 +1,4 @@
-# 玥冉错题本 (Yueran) — 项目概览
+# 知新小本 (ZhiXin) — 项目概览
 
 > 基于 AI 的智能错题管理系统，帮助学生高效整理、分析和复习错题。
 > 版本: 2026.10.19（日期版本，与 `package.json` 一致） | 框架: Next.js 16 (App Router) | 语言: TypeScript (strict)

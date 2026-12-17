@@ -1,7 +1,7 @@
 {
   ".url": {
     "com.margrop.wrongnotebook.app": {
-      "title": "玥冉错题本",
+      "title": "知新小本",
       "icon": "images/icon_{0}.png",
       "type": "url",
       "protocol": "http",

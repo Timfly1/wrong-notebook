@@ -133,7 +133,7 @@ export function ExportQuestionsDialog({ open, onOpenChange, selectedIds }: Expor
                 const { questions, skipped: skippedCount } = await fetchQuestions();
                 skipped = skippedCount;
                 const blob = await buildQuestionsXlsx(questions);
-                saved = await downloadBlobFile(blob, `wrong-notebook-questions-${dateStr}.xlsx`);
+                saved = await downloadBlobFile(blob, `zhixin-questions-${dateStr}.xlsx`);
             } else if (format === "word") {
                 const { questions, skipped: skippedCount } = await fetchQuestions();
                 skipped = skippedCount;
@@ -144,7 +144,7 @@ export function ExportQuestionsDialog({ open, onOpenChange, selectedIds }: Expor
                     includeFigures,
                     includeImages,
                 });
-                saved = await downloadBlobFile(blob, `wrong-notebook-questions-${dateStr}.docx`);
+                saved = await downloadBlobFile(blob, `zhixin-questions-${dateStr}.docx`);
             } else {
                 const res = await fetch("/api/error-items/export-questions", {
                     method: "POST",
@@ -160,7 +160,7 @@ export function ExportQuestionsDialog({ open, onOpenChange, selectedIds }: Expor
                 skipped = Number(res.headers.get("X-Export-Skipped") ?? "0");
                 const blob = await res.blob();
                 const filenameMatch = res.headers.get("Content-Disposition")?.match(/filename="(.+)"/);
-                saved = await downloadBlobFile(blob, filenameMatch ? filenameMatch[1] : `wrong-notebook-questions-${dateStr}.json`);
+                saved = await downloadBlobFile(blob, filenameMatch ? filenameMatch[1] : `zhixin-questions-${dateStr}.json`);
             }
             // 安卓「另存为」取消时不提示成功，也不关闭对话框
             if (saved && skipped > 0) {

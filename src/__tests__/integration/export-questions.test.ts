@@ -34,7 +34,7 @@ async function exportQuestions(body: unknown) {
 }
 
 beforeAll(() => {
-    directory = mkdtempSync(join(tmpdir(), 'wrong-notebook-export-questions-'));
+    directory = mkdtempSync(join(tmpdir(), 'zhixin-export-questions-'));
     process.env.CONFIG_DIR = join(directory, 'config');
     const url = `file:${join(directory, 'test.db')}`;
     execFileSync(process.execPath, [resolve('node_modules/prisma/build/index.js'), 'migrate', 'deploy'], {
@@ -194,7 +194,7 @@ describe('POST /api/error-items/export-questions', () => {
         expect(response.headers.get('Content-Type')).toContain('application/json');
         const disposition = response.headers.get('Content-Disposition');
         expect(disposition).toContain('attachment');
-        expect(disposition).toMatch(/filename="wrong-notebook-questions-\d{8}\.json"/);
+        expect(disposition).toMatch(/filename="zhixin-questions-\d{8}\.json"/);
     });
 
     it('导出结果能被 parseQuestionFile 无错误解析（往返）', async () => {

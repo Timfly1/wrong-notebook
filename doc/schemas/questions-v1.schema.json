@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wrong-notebook.local/schemas/questions-v1.schema.json",
-  "title": "Yueran Question Exchange Format v1",
+  "title": "ZhiXin Question Exchange Format v1",
   "type": "object",
   "required": ["format", "version", "questions"],
   "additionalProperties": false,

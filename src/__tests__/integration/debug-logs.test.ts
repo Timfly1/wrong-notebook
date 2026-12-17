@@ -63,13 +63,13 @@ describe('/api/admin/debug-logs', () => {
         createLogger('ai:test').debug({ headers: { Authorization: 'Bearer secret-token' }, prompt: 'solve x' }, 'AI request');
 
         const response = await EXPORT();
-        expect(response.headers.get('Content-Disposition')).toMatch(/attachment; filename="wrong-notebook-debug-.+\.json"/);
+        expect(response.headers.get('Content-Disposition')).toMatch(/attachment; filename="zhixin-debug-.+\.json"/);
         const text = await response.text();
         expect(text).not.toContain('secret-token');
         expect(text).not.toContain('AIza-real-key');
         const report = JSON.parse(text);
         expect(report).toMatchObject({
-            format: 'wrong-notebook-debug-log',
+            format: 'zhixin-debug-log',
             debug: { enabled: true },
             config: { aiProvider: 'gemini', gemini: { apiKey: '[REDACTED]', model: 'gemini-2.5-flash' } },
         });

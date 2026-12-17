@@ -3,15 +3,15 @@ import type { MetadataRoute } from 'next'
 export default function manifest(): MetadataRoute.Manifest {
     return {
         id: '/',
-        name: '玥冉错题本',
-        short_name: '玥冉错题本',
+        name: '知新小本',
+        short_name: '知新小本',
         description: 'AI 驱动的智能错题本，帮助学生整理、分析、复习错题',
         lang: 'zh-CN',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         background_color: '#ffffff',
-        theme_color: '#4f46e5',
+        theme_color: '#0D9488',
         // 手机竖屏、平板横竖屏都可使用，方向交给系统
         orientation: 'any',
         categories: ['education', 'productivity'],

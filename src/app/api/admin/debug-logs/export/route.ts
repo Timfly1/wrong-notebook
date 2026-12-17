@@ -21,7 +21,7 @@ export const GET = withAdmin(async () => {
     const now = new Date();
     const memory = process.memoryUsage();
     const report = {
-        format: 'wrong-notebook-debug-log',
+        format: 'zhixin-debug-log',
         formatVersion: 1,
         exportedAt: now.toISOString(),
         app: {
@@ -52,7 +52,7 @@ export const GET = withAdmin(async () => {
     return new NextResponse(JSON.stringify(report, null, 2), {
         headers: {
             'Content-Type': 'application/json; charset=utf-8',
-            'Content-Disposition': `attachment; filename="wrong-notebook-debug-${stamp}.json"`,
+            'Content-Disposition': `attachment; filename="zhixin-debug-${stamp}.json"`,
             'Cache-Control': 'no-store',
         },
     });

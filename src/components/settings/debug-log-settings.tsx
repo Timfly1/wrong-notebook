@@ -67,7 +67,7 @@ export function DebugLogSettings() {
     }, text.cleared);
 
     const handleExport = () => runAction(async () => {
-        const saved = await downloadFile(`${STATUS_URL}/export`, "wrong-notebook-debug.json");
+        const saved = await downloadFile(`${STATUS_URL}/export`, "zhixin-debug.json");
         await refresh();
         return saved;
     }, text.exported);
